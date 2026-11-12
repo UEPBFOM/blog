@@ -33,6 +33,10 @@ typography:
     fontFamily: Roboto, sans-serif
     fontSize: 1.875rem
     fontWeight: 700
+  post-title-mobile:
+    fontFamily: Roboto, sans-serif
+    fontSize: 1.5rem
+    fontWeight: 700
   hero-name:
     fontFamily: Roboto, sans-serif
     fontSize: 3rem
@@ -97,7 +101,7 @@ The base is the [Fuwari](https://github.com/saicaca/fuwari) template. Keep its l
 
 - **Hue-driven theme.** Every theme colour is an `oklch()` value built on `var(--hue)`. The default hue is 250 (cool blue-violet), and visitors can change it in the palette picker. New colours should be written as `oklch(L C var(--hue))` so they follow the picker.
 - **Light and dark pairs.** Each variable in `variables.styl` has a light and a dark value. Define both for anything new; never hard-code a colour that only works on one background.
-- **Text uses opacity, not new greys.** Use `text-90` for titles, `text-75` for body text, `text-50` for meta and `text-30` for hints. These are black or white at that opacity, so they sit well on any card.
+- **Text uses opacity, not new greys.** Use `text-90` for titles, `text-75` for body text and post metadata (dates, categories, tags, word counts and reading time), `text-50` for secondary labels and `text-30` for decorative hints. These are black or white at that opacity, so they sit well on any card.
 - **Primary is for emphasis only.** `--primary` marks the active item, links on hover, the heatmap and the 404 number. If more than one thing on screen is shouting in primary, one of them should not be.
 - **Fixed colours are rare and named.** The only colours outside the hue system are the splash night `#03040a` (with star tints from hot blue to warm orange) and the three status badges: green for done, sky for partial, amber for work in progress, each as a 10% tint with a 30% border.
 - **Contrast.** Body text must stay readable on both card backgrounds: use `text-75` or stronger for anything meant to be read, and keep white text on the banner over a soft dark text-shadow.
@@ -106,7 +110,7 @@ The base is the [Fuwari](https://github.com/saicaca/fuwari) template. Keep its l
 
 - **Families.** Roboto (400, 500, 700) for Latin text. Chinese falls back to the system font (PingFang, Microsoft YaHei), which is intended. JetBrains Mono for code.
 - **Size.** The root is 14px on phones and 16px from `md` up, so everything set in `rem` scales together. Do not set body text in `px`.
-- **Hierarchy.** Post titles are 1.875rem bold (`text-3xl`), growing to 2.25rem on the post page from `md` up. Section headings come from the markdown styles, body is 1rem, meta is 0.875rem. Weight and opacity carry the hierarchy; avoid adding more sizes.
+- **Hierarchy.** Post titles are 1.5rem bold (`text-2xl`) below `md`, with a 2rem line height. From `md` up, list titles are 1.875rem (`text-3xl`) and post-page titles are 2.25rem. Section headings come from the markdown styles, body is 1rem, meta is 0.875rem. Weight and opacity carry the hierarchy; avoid adding more sizes.
 - **Chinese text.** Do not use letter-spacing on running Chinese text. Wide tracking is reserved for tiny labels such as the splash hint.
 
 ## Layout

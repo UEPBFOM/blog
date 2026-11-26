@@ -13,6 +13,7 @@ const postsCollection = defineCollection({
 			published: postDate,
 			updated: postDate.optional(),
 			draft: z.boolean().optional().default(false),
+			archived: z.boolean().optional().default(false),
 			encrypted: z.string().optional(),
 			status: z.enum(["done", "partial", "wip"]).optional(),
 			// Which section the post belongs to: Blog, Notes or Projects.

@@ -1,23 +1,38 @@
 ---
-// The home page: the latest few posts of each section, with a link to the full list.
-import {
-	EMPTY_SECTION_TEXT,
-	SECTIONS,
-	type SectionType,
-} from "@constants/sections";
+// The home page: only shows sections that currently have published posts.
+// When Notes or Projects receive their first post, their cards appear automatically.
+import { SECTIONS, type SectionType } from "@constants/sections";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
 import { getSortedPostsOfType } from "@utils/content-utils";
 import { getDateParts } from "@utils/date-utils";
 import { getPostUrlBySlug, url } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 
-const PER_SECTION = 3;
+const PER_SECTION = 4;
 
-const sections = await Promise.all(
-	(Object.keys(SECTIONS) as SectionType[]).map(async (type) => ({
-		...SECTIONS[type],
-		posts: await getSortedPostsOfType(type),
-	})),
+const rawSections = await Promise.all(
+	(Object.keys(SECTIONS) as SectionType[]).map(async (type) => {
+		const posts = await getSortedPostsOfType(type);
+		const latest = await Promise.all(
+			posts.slice(0, PER_SECTION).map(async (post) => {
+				const { remarkPluginFrontmatter } = await post.render();
+				return {
+					post,
+					minutes: remarkPluginFrontmatter.minutes as number,
+					words: remarkPluginFrontmatter.words as number,
+				};
+			}),
+		);
+		return {
+			...SECTIONS[type],
+			total: posts.length,
+			latest,
+		};
+	}),
 );
+
+const sections = rawSections.filter((s) => s.total > 0);
 
 const day = (date: Date) => {
 	const p = getDateParts(date);
@@ -25,9 +40,8 @@ const day = (date: Date) => {
 };
 ---
 <div class="flex flex-col gap-4 mb-4 w-full max-w-3xl mx-auto">
-    <h2 class="onload-animation px-2 md:px-0 mt-2 text-sm font-bold tracking-[0.2em] text-50">近期活动</h2>
     {sections.map((section, i) => (
-        <section class="card-base px-6 md:px-9 pt-6 pb-4 onload-animation"
+        <section class="card-base px-6 md:px-9 pt-6 pb-5 onload-animation"
                  style={`animation-delay: calc(var(--content-delay) + ${i * 75}ms)`}>
             <div class="flex items-center justify-between gap-4">
                 <a href={url(section.url)}
@@ -37,30 +51,42 @@ const day = (date: Date) => {
                     {section.name}
                 </a>
                 <a href={url(section.url)} class="btn-plain rounded-lg h-9 pl-3 pr-1.5 shrink-0 text-sm text-50 hover:text-[var(--primary)]">
-                    全部 {section.posts.length}
+                    全部 {section.total}
                     <Icon name="material-symbols:chevron-right-rounded" class="text-xl"></Icon>
                 </a>
             </div>
-            <div class="text-sm text-50 mt-1 mb-3">{section.description}</div>
+            <div class="text-sm text-50 mt-1 mb-4">{section.description}</div>
 
-            {section.posts.length === 0 ? (
-                <div class="text-75 py-2 mb-2">{EMPTY_SECTION_TEXT}</div>
-            ) : (
-                <ul>
-                    {section.posts.slice(0, PER_SECTION).map((post) => (
-                        <li>
-                            <a href={getPostUrlBySlug(post.slug)}
-                               class="group flex flex-col -mx-3 px-3 py-2.5 rounded-lg transition hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]">
-                                <div class="flex items-baseline gap-4">
-                                    <span class="flex-1 min-w-0 truncate font-medium text-90 transition group-hover:text-[var(--primary)]">{post.data.title}</span>
-                                    <span class="shrink-0 text-sm text-75 tabular-nums">{day(post.data.published)}</span>
-                                </div>
-                                {post.data.description && <div class="text-sm text-50 truncate mt-0.5">{post.data.description}</div>}
-                            </a>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <ul class="flex flex-col gap-1">
+                {section.latest.map(({ post, minutes, words }) => (
+                    <li>
+                        <a href={getPostUrlBySlug(post.slug)}
+                           class="group flex flex-col -mx-3 px-3 py-3 rounded-xl transition hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]">
+                            <div class="flex items-baseline justify-between gap-4">
+                                <span class="flex-1 min-w-0 font-bold text-base md:text-lg text-90 leading-snug transition group-hover:text-[var(--primary)]">
+                                    {post.data.title}
+                                </span>
+                                <span class="shrink-0 text-xs md:text-sm text-50 tabular-nums">{day(post.data.published)}</span>
+                            </div>
+                            {post.data.description && (
+                                <p class="text-sm text-75 leading-relaxed line-clamp-2 mt-1.5">
+                                    {post.data.description}
+                                </p>
+                            )}
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-50">
+                                <span>{words} {i18n(words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{minutes} {i18n(minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}</span>
+                                {post.data.tags.slice(0, 3).map((tag) => (
+                                    <span class="px-1.5 py-0.5 rounded bg-[var(--btn-regular-bg)] text-[var(--btn-content)] dark:text-white/70">
+                                        #{tag}
+                                    </span>
+                                ))}
+                            </div>
+                        </a>
+                    </li>
+                ))}
+            </ul>
         </section>
     ))}
 </div>

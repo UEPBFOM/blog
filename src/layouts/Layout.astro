@@ -4,7 +4,6 @@ import "@fontsource/roboto/500.css";
 import "@fontsource/roboto/700.css";
 
 import ConfigCarrier from "@components/ConfigCarrier.astro";
-import Splash from "@components/Splash.astro";
 import { profileConfig, siteConfig } from "@/config";
 import {
 	AUTO_MODE,
@@ -27,9 +26,17 @@ interface Props {
 	description?: string;
 	lang?: string;
 	setOGTypeArticle?: boolean;
+	noindex?: boolean;
 }
 
-let { title, banner, description, lang, setOGTypeArticle } = Astro.props;
+let {
+	title,
+	banner,
+	description,
+	lang,
+	setOGTypeArticle,
+	noindex = false,
+} = Astro.props;
 
 // apply a class to the body element to decide the height of the banner, only used for initial page load
 // Swup can update the body for each page visit, but it's after the page transition, causing a delay for banner height change
@@ -84,6 +91,7 @@ const bannerOffset =
 		<title>{pageTitle}</title>
 
 		<meta charset="UTF-8" />
+		{noindex && <meta name="robots" content="noindex, follow" />}
 		<meta name="description" content={description || pageTitle}>
 		<meta name="author" content={profileConfig.name}>
 
@@ -158,7 +166,6 @@ const bannerOffset =
 	<body class=" min-h-screen transition " class:list={[{"is-home": isHomePage, "enable-banner": enableBanner}]}
 		  data-overlayscrollbars-initialize
 	>
-		{isHomePage && <Splash />}
 		<ConfigCarrier></ConfigCarrier>
 		<slot />
 
@@ -375,33 +382,77 @@ function showBanner() {
 	banner.classList.remove('opacity-0', 'scale-105');
 }
 
+function syncActiveNav(targetUrl?: string) {
+	const pathname = targetUrl
+		? new URL(targetUrl, window.location.origin).pathname
+		: window.location.pathname;
+	const normalized = pathname.endsWith("/") ? pathname : `${pathname}/`;
+
+	const sectionMap: Record<string, string> = {
+		blog: url("/blog/"),
+		note: url("/notes/"),
+		project: url("/projects/"),
+	};
+	const postSection = document.getElementById("post-container")?.dataset.section;
+	const activePrefix =
+		!targetUrl && postSection && sectionMap[postSection]
+			? sectionMap[postSection]
+			: normalized;
+
+	document.querySelectorAll<HTMLAnchorElement>("[data-nav-link]").forEach((link) => {
+		const linkPath = link.dataset.navLink || "";
+		const isActive =
+			linkPath !== "" &&
+			(activePrefix === linkPath ||
+				(linkPath !== url("/") && activePrefix.startsWith(linkPath)));
+		link.classList.toggle("nav-active", isActive);
+		if (isActive) {
+			link.setAttribute("aria-current", "page");
+		} else {
+			link.removeAttribute("aria-current");
+		}
+	});
+}
+
+function updateReadingProgress() {
+	const bar = document.getElementById("reading-progress");
+	if (!bar) return;
+	const post = document.getElementById("post-container");
+	if (!post) {
+		bar.classList.add("opacity-0");
+		bar.style.transform = "scaleX(0)";
+		return;
+	}
+	const rect = post.getBoundingClientRect();
+	const total = post.offsetHeight - window.innerHeight * 0.65;
+	if (total <= 0) {
+		bar.classList.add("opacity-0");
+		bar.style.transform = "scaleX(0)";
+		return;
+	}
+	const progress = Math.max(0, Math.min(1, -rect.top / total));
+	bar.classList.toggle("opacity-0", progress <= 0.01);
+	bar.style.transform = `scaleX(${progress.toFixed(4)})`;
+}
+
 function init() {
 	// disableAnimation()()		// TODO
 	loadTheme();
 	loadHue();
 	initCustomScrollbar();
 	showBanner();
+	syncActiveNav();
+	updateReadingProgress();
 }
 
 /* Load settings when entering the site */
 init();
 
 const setup = () => {
-	// TODO: temp solution to change the height of the banner
-/*
-	window.swup.hooks.on('animation:out:start', () => {
-		const path = window.location.pathname
-		const body = document.querySelector('body')
-		if (path[path.length - 1] === '/' && !body.classList.contains('is-home')) {
-			body.classList.add('is-home')
-		} else if (path[path.length - 1] !== '/' && body.classList.contains('is-home')) {
-			body.classList.remove('is-home')
-		}
-	})
-*/
 	window.swup.hooks.on('link:click', () => {
 		// Remove the delay for the first time page load
 		document.documentElement.style.setProperty('--content-delay', '0ms')
+		document.getElementById('nav-menu-panel')?.classList.add('float-panel-closed')
 
 		// prevent elements from overlapping the navbar
 		if (!bannerEnabled) {
@@ -425,6 +476,7 @@ const setup = () => {
 		} else {
 			bodyElement!.classList.remove('is-home');
 		}
+		syncActiveNav(visit.to.url);
 
 		// increase the page height during page transition to prevent the scrolling animation from jumping
 		const heightExtend = document.getElementById('page-height-extend')
@@ -444,6 +496,8 @@ const setup = () => {
 		if (heightExtend) {
 			heightExtend.classList.remove('hidden')
 		}
+		syncActiveNav();
+		updateReadingProgress();
 	});
 	window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
 		setTimeout(() => {
@@ -457,6 +511,7 @@ const setup = () => {
             if (toc) {
                 toc.classList.remove('toc-not-ready')
             }
+            updateReadingProgress();
         }, 200)
 	});
 }
@@ -488,6 +543,8 @@ function scrollFunction() {
 		}
 	}
 
+	updateReadingProgress();
+
 	if (!bannerEnabled) return
 	if (navbar) {
 		const NAVBAR_HEIGHT = 72
@@ -505,14 +562,23 @@ function scrollFunction() {
 		}
 	}
 }
-window.onscroll = scrollFunction
+let scrollTicking = false;
+window.addEventListener('scroll', () => {
+	if (scrollTicking) return;
+	scrollTicking = true;
+	requestAnimationFrame(() => {
+		scrollFunction();
+		scrollTicking = false;
+	});
+}, { passive: true });
 
-window.onresize = () => {
+window.addEventListener('resize', () => {
 	// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text
 	let offset = Math.floor(window.innerHeight * (BANNER_HEIGHT_EXTEND / 100));
 	offset = offset - offset % 4;
 	document.documentElement.style.setProperty('--banner-height-extend', `${offset}px`);
-}
+	updateReadingProgress();
+}, { passive: true });
 
 </script>
 

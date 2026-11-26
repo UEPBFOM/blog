@@ -122,7 +122,7 @@ Sonnet 5.5 那篇花了很大篇幅讲 effort。我一开始以为它就是"思�
 
 ## 八、后记：两周后，真的用起来了
 
-写完这篇之后，我一直在用 Claude Code 改这个博客：加完成度标签、加评论、把首页分成 Blog / Notes / Projects，还把 [Python 转 TS 自检](/posts/python-to-ts-self-check/)那篇补完了。回头对照上面几节，有几条是真用上了才有体会的。
+写完这篇之后，我一直在用 Claude Code 改这个博客：加完成度标签、加评论、把首页分成 Blog / Notes / Projects，还把《Python 转 TS 自检》那篇补完了。回头对照上面几节，有几条是真用上了才有体会的。
 
 **AGENTS.md 真的在长。** 想让博客的界面统一，我在 `AGENTS.md` 里加了一段设计要求：简洁好用，配色、字体、交互细节要讲究，动效要顺滑、不生硬。接着让 Claude 参照 Google Labs 的 DESIGN.md 格式，把颜色、字号、圆角、动效时长这些写成一份 `DESIGN.md`，`AGENTS.md` 里只留一句"界面改动遵循 DESIGN.md，规则变了就在同一个提交里更新它"。这正好对上第四节说的"短、只写它猜不到的"：细节放进专门的文件，入口那份保持简短。
 

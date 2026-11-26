@@ -53,15 +53,16 @@ const cells = Array.from({ length: WEEKS * 7 }, (_, i) => {
 
 const grand = Object.values(days).reduce((n, d) => n + totalOf(d), 0);
 const io = Object.values(days).reduce((n, d) => n + d.input + d.output, 0);
+const cacheRead = Object.values(days).reduce((n, d) => n + d.cacheRead, 0);
 const month = (t: number) => `${new Date(t).getUTCMonth() + 1}月`;
 ---
 <WidgetLayout name="Token 用量" id="token-usage" class={Astro.props.class} style={Astro.props.style}>
     <div class="flex items-baseline gap-1.5 px-1">
-        <span class="text-2xl font-bold text-90">{fmt(grand)}</span>
-        <span class="text-sm text-50">tokens</span>
+        <span class="text-2xl font-bold text-90 tabular-nums">{fmt(io)}</span>
+        <span class="text-xs text-50">输入+输出</span>
     </div>
-    <div class="text-xs text-50 px-1 mb-3">
-        活跃 {active.length} 天 · 输入加输出 {fmt(io)}
+    <div class="text-xs text-50 px-1 mb-3 tabular-nums" title={`总计（含缓存）：${fmt(grand)} tokens`}>
+        活跃 {active.length} 天 · 缓存读取 {fmt(cacheRead)}
     </div>
 
     <div class="token-grid" style={`grid-template-columns: repeat(${WEEKS}, minmax(0, 14px))`}>

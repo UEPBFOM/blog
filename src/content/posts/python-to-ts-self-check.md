@@ -7,7 +7,8 @@ tags: [TypeScript, Python, 学习笔记]
 category: 学习
 status: done
 type: note
-draft: false
+draft: true
+archived: true
 lang: ''
 ---
 最近跟着 Claude 用一份"Python 视角的 TS 速成对照"入门 TypeScript，顺带做配套的 10 道小练习。做着做着发现，真正卡住我的往往不是 TS，而是 Python 里那些"好像会、其实没学过"的东西：哈希、联合类型、`Callable`、解包……

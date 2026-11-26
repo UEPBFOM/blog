@@ -4,7 +4,8 @@ published: "2026-10-22T06:40:00+08:00"
 description: 从头再来的勇气
 tags: [博客]
 category: 日常
-draft: false
+draft: true
+archived: true
 encrypted: welcome
 ---
 而今迈步从头越。

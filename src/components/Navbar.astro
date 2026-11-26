@@ -1,4 +1,6 @@
 ---
+import { SECTIONS, type SectionType } from "@constants/sections";
+import { getSortedPostsOfType } from "@utils/content-utils";
 import { Icon } from "astro-icon/components";
 import { navBarConfig, siteConfig } from "../config";
 import { LinkPresets } from "../constants/link-presets";
@@ -11,14 +13,29 @@ import NavMenuPanel from "./widget/NavMenuPanel.astro";
 
 const className = Astro.props.class;
 
-let links: NavBarLink[] = navBarConfig.links.map(
-	(item: NavBarLink | LinkPreset): NavBarLink => {
+// Automatically hide empty content sections (e.g., Notes / Projects) until they have a published post.
+const sectionEntries = await Promise.all(
+	(Object.keys(SECTIONS) as SectionType[]).map(async (type) => [
+		SECTIONS[type].url,
+		(await getSortedPostsOfType(type)).length,
+	]),
+);
+const sectionCounts = new Map<string, number>(
+	sectionEntries as [string, number][],
+);
+
+let links: NavBarLink[] = navBarConfig.links
+	.map((item: NavBarLink | LinkPreset): NavBarLink => {
 		if (typeof item === "number") {
 			return LinkPresets[item];
 		}
 		return item;
-	},
-);
+	})
+	.filter((item) => {
+		if (item.external) return true;
+		const count = sectionCounts.get(item.url);
+		return count === undefined || count > 0;
+	});
 ---
 <div id="navbar" class="z-50 onload-animation">
     <div class="absolute h-8 left-0 right-0 -top-8 bg-[var(--card-bg)] transition"></div> <!-- used for onload animation -->
@@ -31,9 +48,11 @@ let links: NavBarLink[] = navBarConfig.links.map(
                 {siteConfig.title}
             </div>
         </a>
-        <div class="hidden md:flex">
+        <div class="hidden md:flex items-center gap-0.5">
             {links.map((l) => {
-                return <a aria-label={l.name} href={l.external ? l.url : url(l.url)} target={l.external ? "_blank" : null}
+                const href = l.external ? l.url : url(l.url);
+                return <a aria-label={l.name} href={href} target={l.external ? "_blank" : null}
+                          data-nav-link={l.external ? undefined : href}
                           class="btn-plain scale-animation rounded-lg h-11 font-bold px-3 active:scale-95"
                 >
                     <div class="flex items-center">
@@ -62,24 +81,7 @@ let links: NavBarLink[] = navBarConfig.links.map(
 </div>
 
 <script>
-function switchTheme() {
-    if (localStorage.theme === 'dark') {
-        document.documentElement.classList.remove('dark');
-        localStorage.theme = 'light';
-    } else {
-        document.documentElement.classList.add('dark');
-        localStorage.theme = 'dark';
-    }
-}
-
 function loadButtonScript() {
-    let switchBtn = document.getElementById("scheme-switch");
-    if (switchBtn) {
-        switchBtn.onclick = function () {
-            switchTheme()
-        };
-    }
-
     let settingBtn = document.getElementById("display-settings-switch");
     if (settingBtn) {
         settingBtn.onclick = function () {
@@ -121,7 +123,6 @@ async function loadPagefind() {
         window.pagefind = pagefind;
 
         document.dispatchEvent(new CustomEvent('pagefindready'));
-        console.log('Pagefind loaded and initialized successfully, event dispatched.');
     } catch (error) {
         console.error('Failed to load Pagefind:', error);
         window.pagefind = {
@@ -129,7 +130,6 @@ async function loadPagefind() {
             options: () => Promise.resolve(),
         };
         document.dispatchEvent(new CustomEvent('pagefindloaderror'));
-        console.log('Pagefind load error, event dispatched.');
     }
 }
 

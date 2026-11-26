@@ -1,12 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
 import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
 import tailwind from "@astrojs/tailwind";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import swup from "@swup/astro";
+import { defineConfig } from "astro/config";
 import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
-import { defineConfig } from "astro/config";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeComponents from "rehype-components"; /* Render the custom directive content */
 import rehypeKatex from "rehype-katex";
@@ -16,17 +18,61 @@ import remarkGithubAdmonitionsToDirectives from "remark-github-admonitions-to-di
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
 import { expressiveCodeConfig } from "./src/config.ts";
+import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
 import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
-import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
+
+// Detect which content sections have at least one published post so empty section pages stay out of the sitemap.
+function getEmptySectionPaths() {
+	const counts = { blog: 0, note: 0, project: 0 };
+	const root = path.resolve("src/content/posts");
+	const walk = (dir) => {
+		if (!fs.existsSync(dir)) return;
+		for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+			const full = path.join(dir, entry.name);
+			if (entry.isDirectory()) {
+				walk(full);
+				continue;
+			}
+			if (!entry.name.endsWith(".md") && !entry.name.endsWith(".mdx")) continue;
+			const raw = fs.readFileSync(full, "utf8");
+			const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+			if (!match) continue;
+			const fm = match[1];
+			if (/^\s*(draft|archived)\s*:\s*true\b/m.test(fm)) continue;
+			const typeMatch = fm.match(
+				/^\s*type\s*:\s*['"]?(blog|note|project)['"]?/m,
+			);
+			const type = typeMatch ? typeMatch[1] : "blog";
+			counts[type] += 1;
+		}
+	};
+	walk(root);
+	const empty = [];
+	if (counts.blog === 0) empty.push("/blog/");
+	if (counts.note === 0) empty.push("/notes/");
+	if (counts.project === 0) empty.push("/projects/");
+	return empty;
+}
+
+const excludedSitemapPaths = new Set([
+	"/lab/",
+	"/talks/",
+	"/links/",
+	"/contact/",
+	...getEmptySectionPaths(),
+]);
 
 // https://astro.build/config
 export default defineConfig({
-	site: process.env.PUBLIC_SITE_URL || process.env.CF_PAGES_URL || "https://blog.uepbfom.workers.dev/",
+	site:
+		process.env.PUBLIC_SITE_URL ||
+		process.env.CF_PAGES_URL ||
+		"https://blog.uepbfom.workers.dev/",
 	base: "/",
 	trailingSlash: "always",
 	integrations: [
@@ -49,7 +95,6 @@ export default defineConfig({
 		}),
 		icon({
 			include: {
-				"preprocess: vitePreprocess(),": ["*"],
 				"fa6-brands": ["*"],
 				"fa6-regular": ["*"],
 				"fa6-solid": ["*"],
@@ -61,12 +106,12 @@ export default defineConfig({
 				pluginCollapsibleSections(),
 				pluginLineNumbers(),
 				pluginLanguageBadge(),
-				pluginCustomCopyButton()
+				pluginCustomCopyButton(),
 			],
 			defaultProps: {
 				wrap: true,
 				overridesByLang: {
-					'shellsession': {
+					shellsession: {
 						showLineNumbers: false,
 					},
 				},
@@ -76,7 +121,8 @@ export default defineConfig({
 				borderRadius: "0.75rem",
 				borderColor: "none",
 				codeFontSize: "0.875rem",
-				codeFontFamily: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+				codeFontFamily:
+					"'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
 				codeLineHeight: "1.5rem",
 				frames: {
 					editorBackground: "var(--codeblock-bg)",
@@ -87,20 +133,25 @@ export default defineConfig({
 					editorActiveTabIndicatorBottomColor: "var(--primary)",
 					editorActiveTabIndicatorTopColor: "none",
 					editorTabBarBorderBottomColor: "var(--codeblock-topbar-bg)",
-					terminalTitlebarBorderBottomColor: "none"
+					terminalTitlebarBorderBottomColor: "none",
 				},
 				textMarkers: {
 					delHue: 0,
 					insHue: 180,
-					markHue: 250
-				}
+					markHue: 250,
+				},
 			},
 			frames: {
 				showCopyToClipboardButton: false,
-			}
+			},
 		}),
-        svelte(),
-		sitemap(),
+		svelte(),
+		sitemap({
+			filter: (page) => {
+				const { pathname } = new URL(page);
+				return !excludedSitemapPaths.has(pathname);
+			},
+		}),
 	],
 	markdown: {
 		remarkPlugins: [

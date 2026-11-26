@@ -49,7 +49,6 @@ typography:
     fontFamily: JetBrains Mono Variable, ui-monospace, monospace
     fontSize: 0.875rem
 rounded:
-  cell: 2px
   sm: 0.375rem
   md: 0.5rem
   lg: 1rem
@@ -103,7 +102,7 @@ The base is the [Fuwari](https://github.com/saicaca/fuwari) template. Keep its l
 - **Hue-driven theme.** Every theme colour is an `oklch()` value built on `var(--hue)`. The default hue is 250 (cool blue-violet), and visitors can change it in the palette picker. New colours should be written as `oklch(L C var(--hue))` so they follow the picker.
 - **Light and dark pairs.** Each variable in `variables.styl` has a light and a dark value. Define both for anything new; never hard-code a colour that only works on one background.
 - **Text uses opacity, not new greys.** Use `text-90` for titles, `text-75` for body text and post metadata (dates, categories, tags, word counts and reading time), `text-50` for secondary labels and `text-30` for decorative hints. These are black or white at that opacity, so they sit well on any card.
-- **Primary is for emphasis only.** `--primary` marks the active nav item, reading progress line, links on hover, the heatmap and the 404 number. If more than one thing on screen is shouting in primary, one of them should not be.
+- **Primary is for emphasis only.** `--primary` marks the active nav item, reading progress line, links on hover and the 404 number. If more than one thing on screen is shouting in primary, one of them should not be.
 - **Fixed colours are rare and named.** The only colours outside the hue system are the night glass `#03040a` behind the home hero and the three status badges: green for done, sky for partial, amber for work in progress, each as a 10% tint with a 30% border.
 - **Contrast.** Body text must stay readable on both card backgrounds: use `text-75` or stronger for anything meant to be read, and keep white text on the banner over a soft dark scrim and text-shadow.
 
@@ -121,7 +120,7 @@ The base is the [Fuwari](https://github.com/saicaca/fuwari) template. Keep its l
 - **Home is a landing page.** Top: the 72vh hero. Directly peeking in below it: published posts grouped by section in one centred column (max 48rem) with no sidebar. Every other page keeps the sidebar layout.
 - **Cards.** Content sits in cards with generous padding (about 2.25rem across on posts and About). One idea per card; separate cards with 1rem.
 - **Navigation.** Brand on the left goes home. Content sections (`Blog`, `Notes`, `Projects`) appear in the navbar only when they have at least one published post, alongside `Archive`, `About`, and `GitHub`. The current route—or the active post's section—is highlighted automatically across Swup transitions. Prev and next on a post stay within its section and collapse cleanly when a post has no neighbours.
-- **Sidebar.** Profile, then categories, tags, and the token usage card. Sidebar cards stay compact: a title, a little content, no scrolling inside.
+- **Sidebar.** Profile, then categories and tags. Sidebar cards stay compact: a title, a little content, no scrolling inside.
 - **Whitespace over lines.** Prefer space to divider lines. When a divider is needed, use `--line-divider` (8% black or white).
 
 ## Elevation & Depth
@@ -133,7 +132,7 @@ The design is flat. Depth comes from surface lightness, not shadows: page backgr
 - Cards and float panels: `--radius-large` (1rem).
 - Buttons and badges: 0.5rem (`rounded-lg`). Small icon buttons and inline code: 0.375rem (`rounded-md`).
 - Details cards and tables: `0.75rem` (`rounded-xl`) or clean horizontal hairlines.
-- Heatmap cells: 2px. Hero avatar: full circle.
+- Hero avatar: full circle.
 - Keep corners consistent inside a component; a rounded card never holds square buttons.
 
 ## Components
@@ -147,7 +146,6 @@ The design is flat. Depth comes from surface lightness, not shadows: page backgr
 - **Home hero.** Centred on the 72vh banner under the navbar: the avatar (links to About), the name, and a dark glass terminal (`rgb(8 10 20 / 0.68)`, 12px blur, thin white/12 border and top specular hairline, JetBrains Mono). Its lines live in `src/constants/hero.ts`. The first content card peeks cleanly into the bottom of the viewport, keeping the banner free of colliding scroll hints. The hero fades out away from home.
 - **Reading progress bar.** Fixed 2px `--primary` bar at the top edge on post pages only, driven by `requestAnimationFrame` + `scaleX` so scrolling stays compositor-only.
 - **Markdown details & tables.** `<details>` blocks render as bordered rounded cards (`rounded-xl`) with hoverable summaries; tables scroll horizontally on narrow screens with subtle header fills and hairline rows; blockquotes use a subtle tint and `--primary` left bar.
-- **Token usage card.** A 16-week heatmap in the sidebar, cells at most 14px, shaded by quartiles of active days in `--primary` at 30/55/80/100%. The headline figure shows real `input + output` tokens, with active days and cache reads noted underneath.
 - **Comments.** giscus inside a card at the bottom of a post. Its theme follows light or dark mode.
 
 ## Motion
